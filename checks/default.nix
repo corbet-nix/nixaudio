@@ -173,6 +173,28 @@ in
 
   jacktrip = pkgs.jacktrip;
 
+  # The tray program starts only once the bar's tray host is on the session bus, the same way on both planes.
+  tray-waits-for-watcher =
+    let
+      start =
+        gdbus:
+        import ../lib/tray-start.nix {
+          inherit pkgs;
+          program = "${pkgs.writeShellScript "program" ": > started"}";
+          gdbus = "${pkgs.writeShellScript "gdbus" gdbus}";
+        };
+      real = import ../lib/tray-start.nix { inherit pkgs; program = "${nixaudioPackage}/bin/cmxr-tray"; };
+    in
+    assert (evalNixos [{ nixaudio.tray.enable = true; }]).config.systemd.user.services.cmxr-tray.serviceConfig.ExecStart == "${real}";
+    assert (evalHome [{ nixaudio.tray.enable = true; }]).config.systemd.user.services.cmxr-tray.Service.ExecStart == "${real}";
+    pkgs.runCommand "nixaudio-tray-waits-for-watcher" { } ''
+      if ${start "exit 1"}; then echo "FAIL: started without the bus having answered"; exit 1; fi
+      [ ! -e started ]
+      ${start ''[ "$*" = "wait --session org.kde.StatusNotifierWatcher" ]''}
+      [ -e started ]
+      touch $out
+    '';
+
   architecture = check "architecture" (
     nixos.config.nixaudio.daemon.settings.node == "alpha"
     && nixos.config.nixaudio.daemon.settings.control.listen == "192.0.2.1"

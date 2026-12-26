@@ -179,7 +179,7 @@ in
           PartOf = [ "graphical-session.target" ];
         };
         Service = {
-          ExecStart = "${cfg.tray.package}/bin/cmxr-tray";
+          ExecStart = "${import ../lib/tray-start.nix { inherit pkgs; program = "${cfg.tray.package}/bin/cmxr-tray"; }}";
           Restart = "on-failure";
           RestartSec = 2;
         };

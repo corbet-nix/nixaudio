@@ -196,7 +196,7 @@ in
         wantedBy = [ "graphical-session.target" ];
         unitConfig = lib.optionalAttrs (cfg.daemon.user != null) { ConditionUser = cfg.daemon.user; };
         serviceConfig = {
-          ExecStart = "${cfg.tray.package}/bin/cmxr-tray";
+          ExecStart = "${import ../lib/tray-start.nix { inherit pkgs; program = "${cfg.tray.package}/bin/cmxr-tray"; }}";
           Restart = "on-failure";
           RestartSec = 2;
         };
